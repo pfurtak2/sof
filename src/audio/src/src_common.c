@@ -656,7 +656,26 @@ bool src_is_ready_to_process(struct processing_module *mod,
 			     struct sof_source **sources, int num_of_sources,
 			     struct sof_sink **sinks, int num_of_sinks)
 {
-	return sink_get_free_frames(sinks[0]) || source_get_data_frames_available(sources[0]);
+	struct comp_data *cd = module_get_private_data(mod);
+	const struct src_stage *s1 = cd->src.stage1;
+	const struct src_stage *s2 = cd->src.stage2;
+	size_t frames_src = source_get_data_frames_available(sources[0]);
+	size_t frames_snk = sink_get_free_frames(sinks[0]);
+
+	if (s2 && s2->filter_length > 1) {
+		unsigned int nch = source_get_channels(sources[0]);
+		int sbuf_free = cd->param.sbuf_length - cd->sbuf_avail;
+		bool s1_ready = frames_src >= s1->blk_in &&
+				sbuf_free >= (int)(s1->blk_out * nch);
+		bool s2_ready = cd->sbuf_avail >= (int)(s2->blk_in * nch) &&
+				frames_snk >= s2->blk_out;
+		return s1_ready || s2_ready;
+	}
+
+	if (s1 && s1->blk_in > 0 && s1->blk_out > 0)
+		return frames_src >= s1->blk_in && frames_snk >= s1->blk_out;
+
+	return frames_src > 0 && frames_snk > 0;
 }
 
 int src_process(struct processing_module *mod,
