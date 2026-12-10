@@ -58,3 +58,5 @@ See [AGENTS.md](AGENTS.md) for rules that govern AI agent behaviour in this repo
 ## License
 
 This project is licensed under the BSD Clause 3 - see the [LICENCE](LICENCE) file for details
+
+<!-- Automated testing validation marker (DO NOT MERGE) -->
